@@ -44,10 +44,10 @@ updateClock();setInterval(updateClock,60000);
 function selectLayer(name){
  selectedLayer=name;
  document.querySelectorAll('.layer').forEach(b=>b.classList.toggle('active',b.dataset.layer===name));
- if(overlay){map.removeLayer(overlay);overlay=null}
+ if(overlay){map.removeLayer(overlay);overlay=null}if(gridLayer){map.removeLayer(gridLayer);gridLayer=null}
  const labels={base:'Базовая карта',radar:'Радар осадков · RainViewer',temp:'Температура воздуха на высоте 2 м · Open-Meteo',clouds:'Общая облачность · Open-Meteo',wind:'Ветер на высоте 10 м · направление и скорость',snow:'Высота снежного покрова · Open-Meteo'};
- $('legendLabel').textContent=labels[name]||'Погодный слой';$('gradient').style.display=name==='radar'?'inline-block':'none';$('legendRight').textContent=name==='radar'?'Слабые → интенсивные':(name==='storms'?'Нет подключённого источника':'');
- if(name==='radar')loadRadar();
+ $('legendLabel').textContent=labels[name]||'Погодный слой';$('gradient').style.display=['radar','temp','clouds','snow'].includes(name)?'inline-block':'none';$('gradient').style.background=name==='temp'?'linear-gradient(90deg,#5636a8,#365acb,#368bd5,#56bfd0,#8dcf9a,#e7d66a,#ef9b4e,#d94c55)':name==='clouds'?'linear-gradient(90deg,#20394b,#9fc8df,#f0f7fb)':name==='snow'?'linear-gradient(90deg,#8397a5,#b4dce9,#72c6e8,#438fd0,#5269c5,#8053b8)':'linear-gradient(90deg,#d9f3ff,#5cb6ee,#3269d2,#a44fd0,#ed5b75)';$('legendRight').textContent=name==='radar'?'Слабые → интенсивные':name==='temp'?'−35° → +25°C':name==='clouds'?'0 → 100%':name==='snow'?'0 → 0,8 м+':name==='wind'?'Скорость, км/ч':'';
+ if(name==='radar')loadRadar();else if(['temp','clouds','wind','snow'].includes(name))loadGridLayer(name);
 }
 document.querySelectorAll('.layer:not(:disabled)').forEach(b=>b.addEventListener('click',()=>selectLayer(b.dataset.layer)));\n$('forecastOffset').addEventListener('change',e=>{forecastOffset=Number(e.target.value)||0;if(['temp','clouds','wind','snow'].includes(selectedLayer))loadGridLayer(selectedLayer);});
 async function loadRadar(){try{const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');if(!r.ok)throw Error('radar');const j=await r.json();const frames=j.radar?.past||[];if(!frames.length)throw Error('no frames');const frame=frames[frames.length-1];overlay=L.tileLayer(j.host+frame.path+'/256/{z}/{x}/{y}/0/1_0.png',{tileSize:256,opacity:.72,attribution:'Погодный радар: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>',maxNativeZoom:7,maxZoom:10});overlay.addTo(map);$('legendRight').textContent='Последний доступный кадр: '+new Date(frame.time*1000).toLocaleTimeString('ru-RU')+' · только архив радара';}catch(e){$('legendRight').textContent='Радар временно недоступен';}}
